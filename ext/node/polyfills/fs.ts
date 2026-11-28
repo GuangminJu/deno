@@ -111,6 +111,7 @@ const {
   getValidatedPathToString,
   getValidMode,
   kMaxUserId,
+  preprocessSymlinkDestination,
   Stats,
   stringToFlags,
   toUnixTimestamp,
@@ -3199,7 +3200,7 @@ function symlink(
 
         PromisePrototypeThen(
           Deno.symlink(
-            target,
+            preprocessSymlinkDestination(target, resolvedType, path),
             path,
             { type: resolvedType },
           ),
@@ -3213,7 +3214,7 @@ function symlink(
 
   PromisePrototypeThen(
     Deno.symlink(
-      target,
+      preprocessSymlinkDestination(target, linkType, path),
       path,
       { type: linkType ?? "file" },
     ),
@@ -3241,7 +3242,11 @@ function symlinkSync(
     }
   }
 
-  Deno.symlinkSync(target, path, { type: type ?? "file" });
+  Deno.symlinkSync(
+    preprocessSymlinkDestination(target, type, path),
+    path,
+    { type: type ?? "file" },
+  );
 }
 
 // -- watch --

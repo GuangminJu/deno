@@ -443,10 +443,10 @@ export function preprocessSymlinkDestination(path, type, linkPath) {
   }
   path = "" + path;
   if (type === "junction") {
-    // Junctions paths need to be absolute and \\?\-prefixed.
-    // A relative target is relative to the link's parent directory.
-    path = lazyPath().default.resolve(linkPath, "..", path);
-    return lazyPath().default.toNamespacedPath(path);
+    // Junction targets need to be absolute. A relative target is relative to
+    // the link's parent directory. `Deno.symlink` adds the `\??\` prefix to
+    // junction targets itself, so the path must not be namespaced here.
+    return lazyPath().default.resolve(linkPath, "..", path);
   }
   if (lazyPath().default.isAbsolute(path)) {
     // If the path is absolute, use the \\?\-prefix to enable long filenames

@@ -1,5 +1,6 @@
 // Copyright 2018-2026 the Deno authors. MIT license.
-import { assert, assertThrows, fail } from "@std/assert";
+import { assert, assertEquals, assertThrows, fail } from "@std/assert";
+import { join } from "node:path";
 import { symlink, symlinkSync } from "node:fs";
 
 Deno.test({
@@ -119,6 +120,57 @@ Deno.test({
     } finally {
       Deno.removeSync(dir);
       Deno.removeSync(linkedDir);
+    }
+  },
+});
+
+Deno.test({
+  name: "SYNC: relative junction target is relative to the link's parent",
+  ignore: Deno.build.os !== "windows",
+  fn() {
+    const dir: string = Deno.makeTempDirSync();
+    try {
+      Deno.mkdirSync(join(dir, "target"));
+      Deno.mkdirSync(join(dir, "links"));
+      Deno.writeTextFileSync(join(dir, "target", "file.txt"), "hello");
+
+      symlinkSync(
+        join("..", "target"),
+        join(dir, "links", "junction"),
+        "junction",
+      );
+      assertEquals(
+        Deno.readTextFileSync(join(dir, "links", "junction", "file.txt")),
+        "hello",
+      );
+    } finally {
+      Deno.removeSync(dir, { recursive: true });
+    }
+  },
+});
+
+Deno.test({
+  name: "SYNC: relative symlink target may use forward slashes",
+  ignore: Deno.build.os !== "windows",
+  fn() {
+    const dir: string = Deno.makeTempDirSync();
+    try {
+      Deno.mkdirSync(join(dir, "target"));
+      Deno.mkdirSync(join(dir, "links"));
+      Deno.writeTextFileSync(join(dir, "target", "file.txt"), "hello");
+
+      symlinkSync("../target/file.txt", join(dir, "links", "file"));
+      symlinkSync("../target", join(dir, "links", "dir"));
+      assertEquals(
+        Deno.readTextFileSync(join(dir, "links", "file")),
+        "hello",
+      );
+      assertEquals(
+        Deno.readTextFileSync(join(dir, "links", "dir", "file.txt")),
+        "hello",
+      );
+    } finally {
+      Deno.removeSync(dir, { recursive: true });
     }
   },
 });
